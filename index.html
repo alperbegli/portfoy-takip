@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portföy Defteri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm money tool, newspaper-desk precision
+   IDEA a broker's account statement: totals on top, holdings ledger below
+   PICTURE the allocation strip, one bar split by asset type, with the portfolio value over it
+   COLOUR white ground, ink, prussian lead, carmine for losses, deep green for gains
+   TYPE Literata display + Literata text
+   LAYOUT laptop: value and figures across, strip full width, tabs and ledger; phone: stacked, ledger rows as cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6170,#9aa1b0);--line:light-dark(#e3e5ea,#262b35);--panel:light-dark(#f5f7fa,#161a22);--acc:light-dark(#0b4f8a,#7fb0e6);--up:light-dark(#0a7a4b,#5cc995);--down:light-dark(#c1121f,#ff7a7a);--field:light-dark(#ffffff,#0f1217)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:700}
+h2{font-size:22px;margin:0 0 12px;font-weight:600}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px}
+.status{font-size:13px;color:var(--mute)}
+.refresh{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 4px}
+.btn[disabled]{opacity:.6;cursor:progress}
+td .warn{display:block;font-size:12px;color:var(--down);white-space:normal}
+.fx{display:flex;gap:10px;flex-wrap:wrap}
+.fx label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.fx input{width:92px}
+.hero{margin-top:22px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:24px;align-items:end}
+.big .lab{font-size:14px;color:var(--mute)}
+.big .val{font-size:clamp(36px,6vw,60px);font-weight:700;line-height:1.05;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.big .chg{font-size:17px;margin-top:4px;white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.figs div{background:var(--bg);padding:10px 12px}
+.figs .lab{font-size:13px;color:var(--mute)}
+.figs .v{font-size:19px;font-weight:600;white-space:nowrap}
+.up{color:var(--up)}.down{color:var(--down)}
+.strip{margin-top:24px;display:flex;height:64px;border-radius:4px;overflow:hidden;background:var(--panel)}
+.strip span{height:100%;transition:flex-basis .5s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:10px;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.legend b{font-weight:600;white-space:nowrap}
+.legend small{color:var(--mute);font-size:13px;white-space:nowrap}
+.banner{background:var(--panel);border:1px solid var(--line);padding:10px 14px;border-radius:6px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:15px;margin-top:18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:12px 14px;font:600 16px Literata,Georgia,serif;cursor:pointer;min-height:44px;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.pane{padding-top:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.card h3{margin:0 0 10px;font-size:18px}
+form .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+label.f span{display:block;margin-bottom:4px}
+input,select,textarea{font:16px Literata,Georgia,serif;color:var(--ink);background:var(--field);border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);border-radius:6px;padding:9px 10px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+textarea{min-height:110px;font-size:14px}
+.btn{font:600 15px Literata,Georgia,serif;border-radius:6px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--acc);background:var(--acc);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn.warn{border-color:var(--down);color:var(--down);background:transparent}
+.btn:active{transform:translateY(1px)}
+.x{background:none;border:0;color:var(--mute);cursor:pointer;font-size:14px;min-height:36px;padding:4px 8px;white-space:nowrap}
+.x.armed{color:var(--down);font-weight:600}
+.err{color:var(--down);font-size:14px;min-height:1.2em;margin:4px 0 0}
+.note{font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{font-weight:600;font-size:13px;color:var(--mute);text-align:right;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td .code{font-weight:700}
+td .tag{display:block;font-size:13px;color:var(--mute)}
+td input.price{width:110px;min-height:38px;padding:6px 8px;text-align:right}
+.empty{padding:28px 8px;color:var(--mute);text-align:center}
+.tot td{font-weight:700;border-bottom:0}
+@media(max-width:900px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left}.stack td:first-child::before{content:none}.stack .tot{display:none}form .row{grid-template-columns:minmax(0,1fr)}.strip{height:48px}}
+@media(prefers-reduced-motion:reduce){.strip span{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Portföy Defteri</h1>
+      <div class="refresh"><button class="btn" type="button" data-act="refresh" id="refBtn">Fiyatları güncelle</button> <span class="status" id="upd"></span></div>
+      <div class="status" id="status">Veriler sadece bu cihazda, tarayıcında saklanır.</div></div>
+    <div class="fx">
+      <label for="fxUSD">USD/TRY <input id="fxUSD" type="number" step="0.01" inputmode="decimal"></label>
+      <label for="fxEUR">EUR/TRY <input id="fxEUR" type="number" step="0.01" inputmode="decimal"></label>
+    </div>
+  </div>
+  <div id="banner"></div>
+  <div class="hero">
+    <div class="big"><div class="lab">Portföy değeri</div><div class="val" id="vTotal">–</div><div class="chg" id="vChg"></div></div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="strip" id="strip" role="img" aria-label="Varlık türüne göre dağılım"></div>
+  <div class="legend" id="legend"></div>
+</div></header>
+
+<main class="band" style="padding-top:0"><div class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="assets" aria-selected="true">Varlıklar</button>
+    <button role="tab" data-tab="tx" aria-selected="false">İşlemler</button>
+    <button role="tab" data-tab="cash" aria-selected="false">Nakit akışı</button>
+    <button role="tab" data-tab="backup" aria-selected="false">Yedek</button>
+  </div>
+
+  <section class="pane" id="p-assets">
+    <div class="grid2">
+      <div class="scroll"><table class="stack" id="tAssets"></table></div>
+      <form class="card" id="fAsset">
+        <h3>Varlık ekle</h3>
+        <div class="row">
+          <label class="f" for="aKod"><span>Kod</span><input id="aKod" placeholder="VOO, THYAO, USD…" autocomplete="off"></label>
+          <label class="f" for="aTur"><span>Tür</span><select id="aTur"></select></label>
+        </div>
+        <div class="row">
+          <label class="f" for="aSrc"><span>Fiyat kaynağı</span><select id="aSrc"></select></label>
+          <label class="f" for="aCur" id="aCurWrap"><span>Fiyat para birimi</span><select id="aCur"><option>TRY</option><option>USD</option><option>EUR</option></select></label>
+        </div>
+        <label class="f" for="aPrice" id="aPriceWrap"><span>Güncel fiyat</span><input id="aPrice" type="number" step="any" inputmode="decimal"></label>
+        <button class="btn" type="submit">Ekle</button>
+        <p class="err" id="aErr"></p>
+        <p class="note">Fiyat otomatik gelir: BIST hissesi için kod (THYAO), ABD hisse/ETF için kod (VOO), TEFAS fonu için 3 harfli fon kodu, döviz için USD/EUR/GBP, gram altın için kaynak "Gram altın". Bulunamayan varlıkta kaynağı "Elle gir" seç.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="pane" id="p-tx" hidden>
+    <div class="grid2">
+      <div class="scroll"><table class="stack" id="tTx"></table></div>
+      <form class="card" id="fTx">
+        <h3>İşlem ekle</h3>
+        <div class="row">
+          <label class="f" for="tDate"><span>Tarih</span><input id="tDate" type="date"></label>
+          <label class="f" for="tKod"><span>Varlık</span><select id="tKod"></select></label>
+        </div>
+        <div class="row">
+          <label class="f" for="tSide"><span>İşlem</span><select id="tSide"><option>Alış</option><option>Satış</option></select></label>
+          <label class="f" for="tQty"><span>Adet</span><input id="tQty" type="number" step="any" inputmode="decimal"></label>
+        </div>
+        <div class="row">
+          <label class="f" for="tPrice"><span id="tPriceLab">Birim fiyat</span><input id="tPrice" type="number" step="any" inputmode="decimal"></label>
+          <label class="f" for="tFee"><span>Komisyon</span><input id="tFee" type="number" step="any" inputmode="decimal" placeholder="0"></label>
+        </div>
+        <label class="f" for="tFx" id="tFxWrap"><span id="tFxLab">İşlem günkü kur</span><input id="tFx" type="number" step="any" inputmode="decimal"></label>
+        <p class="note" id="tPreview"></p>
+        <button class="btn" type="submit">Kaydet</button>
+        <p class="err" id="tErr"></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="pane" id="p-cash" hidden>
+    <div class="grid2">
+      <div>
+        <div class="figs" id="cashFigs" style="margin-bottom:16px"></div>
+        <div class="scroll"><table class="stack" id="tCash"></table></div>
+      </div>
+      <form class="card" id="fCash">
+        <h3>Nakit hareketi ekle</h3>
+        <div class="row">
+          <label class="f" for="cDate"><span>Tarih</span><input id="cDate" type="date"></label>
+          <label class="f" for="cType"><span>Tür</span><select id="cType"><option>Para Yatırma</option><option>Para Çekme</option><option>Temettü</option><option>Faiz/Kupon</option><option>Vergi/Masraf</option></select></label>
+        </div>
+        <div class="row">
+          <label class="f" for="cKod"><span>Varlık (isteğe bağlı)</span><select id="cKod"></select></label>
+          <label class="f" for="cAmt"><span>Tutar (TL)</span><input id="cAmt" type="number" step="any" inputmode="decimal"></label>
+        </div>
+        <label class="f" for="cNote"><span>Not</span><input id="cNote" autocomplete="off"></label>
+        <button class="btn" type="submit">Kaydet</button>
+        <p class="err" id="cErr"></p>
+        <p class="note">Vergi ve masrafları pozitif yaz, getiriden düşülür. Temettüyü bir varlığa bağlarsan o varlığın toplam getirisine eklenir.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="pane" id="p-backup" hidden>
+    <div class="grid2">
+      <div class="card">
+        <h3>Yedeğini al</h3>
+        <p class="note">Veriler bu tarayıcıda tutulur. Tarayıcı verisini silersen ya da telefon değiştirirsen kaybolabilir. Ara sıra yedeği kopyalayıp bir nota yapıştır.</p>
+        <p><button class="btn" type="button" data-act="download">Yedek dosyasını indir</button> <button class="btn ghost" type="button" data-act="copy">Metin olarak kopyala</button> <span class="note" id="copyMsg"></span></p>
+        <textarea id="exp" readonly aria-label="Yedek metni"></textarea>
+        <h3 style="margin-top:18px">Yedekten geri yükle</h3>
+        <label class="f" for="impFile"><span>Yedek dosyası seç</span><input id="impFile" type="file" accept=".json,application/json"></label>
+        <textarea id="imp" placeholder="ya da kopyaladığın yedek metnini buraya yapıştır"></textarea>
+        <p><button class="btn ghost" type="button" data-act="import">Metinden geri yükle</button></p>
+        <p class="err" id="impErr"></p>
+      </div>
+      <div class="card">
+        <h3>Sıfırla</h3>
+        <p><button class="btn ghost" type="button" data-act="sample">Örnek verileri yükle</button></p>
+        <p><button class="x btn warn" type="button" data-act="wipe" id="wipeBtn">Tüm verileri sil</button></p>
+        <p class="note">Ortalama maliyet hareketli ortalama yöntemiyle hesaplanır: satış ortalamayı değiştirmez, sonraki alışlar kalan maliyetle ortalanır. Komisyon maliyete eklenir, satışta tutardan düşülür.</p>
+      </div>
+    </div>
+  </section>
+</div></main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=(n,d=2)=>Number.isFinite(n)?n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d}):'–';
+const tl=(n,d=0)=>nf(n,d)+' ₺';
+const sg=(n,d=0)=>(n>0?'+':'')+tl(n,d);
+const pc=n=>Number.isFinite(n)?(n>0?'+':'')+(n*100).toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'–';
+const cls=n=>n>0.005?'up':n<-0.005?'down':'';
+const TYPES=['Hisse','ETF','Fon','Döviz','Altın','Diğer'];
+const COL={'Hisse':'#0b4f8a','ETF':'#6a4fa3','Fon':'#1f8a8a','Döviz':'#5a7d2e','Altın':'#c9962a','Diğer':'#8a8f99'};
+const SRC={BIST:'BIST (Borsa İstanbul)',ABD:'ABD borsası (USD)',TEFAS:'TEFAS fonu',FX:'Döviz kuru',ALTIN:'Gram altın',ELLE:'Elle gir'};
+const SRC_OF={'Hisse':'BIST','ETF':'ABD','Fon':'TEFAS','Döviz':'FX','Altın':'ALTIN','Diğer':'ELLE'};
+const CUR_OF={BIST:'TRY',ABD:'USD',TEFAS:'TRY',FX:'TRY',ALTIN:'TRY'};
+const priceKey=a=>a.src==='ALTIN'?'ALTIN:GRAM':a.src+':'+a.kod;
+let Q={busy:false,err:{},msg:''};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const LS='portfoy-defteri-v1';
+const sample=()=>({sample:true,at:Date.now(),fx:{USD:50.23,EUR:56.08},
+  assets:[{id:uid(),kod:'VOO',tur:'ETF',src:'ABD',cur:'USD',price:600},{id:uid(),kod:'THYAO',tur:'Hisse',src:'BIST',cur:'TRY',price:310},{id:uid(),kod:'FON-A',tur:'Fon',src:'ELLE',cur:'TRY',price:2.35},{id:uid(),kod:'USD',tur:'Döviz',src:'FX',cur:'TRY',price:50.23},{id:uid(),kod:'GRAM ALTIN',tur:'Altın',src:'ALTIN',cur:'TRY',price:5900}],
+  tx:[{id:uid(),date:'2026-01-15',kod:'VOO',side:'Alış',qty:2,price:500,fee:1,fx:43.3},{id:uid(),date:'2026-02-05',kod:'THYAO',side:'Alış',qty:50,price:280,fee:5},{id:uid(),date:'2026-03-10',kod:'VOO',side:'Alış',qty:1,price:520,fee:1,fx:44.6},{id:uid(),date:'2026-04-01',kod:'FON-A',side:'Alış',qty:5000,price:2,fee:0},{id:uid(),date:'2026-05-12',kod:'USD',side:'Alış',qty:300,price:45.4,fee:0},{id:uid(),date:'2026-06-20',kod:'THYAO',side:'Satış',qty:20,price:320,fee:3},{id:uid(),date:'2026-07-03',kod:'GRAM ALTIN',side:'Alış',qty:5,price:4200,fee:0}],
+  cash:[{id:uid(),date:'2026-01-10',kod:'',type:'Para Yatırma',amt:50000,note:'Hesaba yatırılan'},{id:uid(),date:'2026-05-30',kod:'THYAO',type:'Temettü',amt:150,note:''},{id:uid(),date:'2026-09-15',kod:'VOO',type:'Temettü',amt:90,note:'TL karşılığı'},{id:uid(),date:'2026-09-15',kod:'VOO',type:'Vergi/Masraf',amt:14,note:'Stopaj'}]});
+const blank=()=>({sample:false,at:Date.now(),fx:{USD:50.23,EUR:56.08},assets:[],tx:[],cash:[]});
+function norm(s){s=s&&typeof s==='object'?s:blank();s.fx=s.fx||{USD:0,EUR:0};for(const k of['assets','tx','cash'])if(!Array.isArray(s[k]))s[k]=[];s.assets.forEach(a=>{if(!SRC[a.src])a.src='ELLE'});return s}
+function loadLocal(){try{const r=localStorage.getItem(LS);return r?JSON.parse(r):null}catch(e){return null}}
+let S=norm(loadLocal()||sample());
+let dbRef=null,saveT=null;
+function save(){S.at=Date.now();try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}
+  if(dbRef){clearTimeout(saveT);saveT=setTimeout(()=>{dbRef.set({json:JSON.stringify(S),at:S.at}).catch(()=>{})},700)}}
+function commit(){save();render()}
+
+function calc(){
+  const fxOf=c=>c==='USD'?(+S.fx.USD||0):c==='EUR'?(+S.fx.EUR||0):1;
+  const H={};S.assets.forEach(a=>H[a.kod]={a,qty:0,cost:0,real:0,inc:0});
+  [...S.tx].sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:0).forEach(t=>{
+    const h=H[t.kod];if(!h)return;
+    const r=h.a.cur==='TRY'?1:(+t.fx||fxOf(h.a.cur));const n=+t.qty||0,p=+t.price||0,f=+t.fee||0;
+    if(t.side==='Alış'){h.cost+=(n*p+f)*r;h.qty+=n}
+    else{const avg=h.qty>0?h.cost/h.qty:0;h.real+=(n*p-f)*r-n*avg;h.cost-=n*avg;h.qty-=n;if(h.qty<1e-9){h.qty=0;h.cost=0}}});
+  const C={dep:0,wd:0,div:0,int:0,tax:0};
+  S.cash.forEach(c=>{const v=+c.amt||0;const k={'Para Yatırma':'dep','Para Çekme':'wd','Temettü':'div','Faiz/Kupon':'int','Vergi/Masraf':'tax'}[c.type];if(k)C[k]+=v;
+    const h=H[c.kod];if(h){if(k==='div'||k==='int')h.inc+=v;else if(k==='tax')h.inc-=v}});
+  const rows=S.assets.map(a=>{const h=H[a.kod];const value=h.qty*(+a.price||0)*fxOf(a.cur);const pl=value-h.cost;
+    return{...h,value,pl,plp:h.cost?pl/h.cost:0,avg:h.qty?h.cost/h.qty:0,tot:pl+h.real+h.inc}});
+  const T={value:0,cost:0,real:0};rows.forEach(r=>{T.value+=r.value;T.cost+=r.cost;T.real+=r.real});
+  T.pl=T.value-T.cost;T.plp=T.cost?T.pl/T.cost:0;T.inc=C.div+C.int-C.tax;T.tot=T.pl+T.real+T.inc;
+  const by=TYPES.map(t=>({t,v:rows.filter(r=>r.a.tur===t).reduce((s,r)=>s+r.value,0)})).filter(x=>x.v>0);
+  return{rows,T,C,by};
+}
+
+let armed=null,armT=null;
+function arm(id,btn,label){if(armed===id){armed=null;return true}armed=id;clearTimeout(armT);btn.classList.add('armed');btn.textContent=label;armT=setTimeout(()=>{armed=null;render()},3000);return false}
+
+function render(){
+  const {rows,T,C,by}=calc();
+  $('#fxUSD').value=S.fx.USD?Math.round(S.fx.USD*10000)/10000:'';$('#fxEUR').value=S.fx.EUR?Math.round(S.fx.EUR*10000)/10000:'';
+  const rb=$('#refBtn');rb.disabled=Q.busy;rb.textContent=Q.busy?'Güncelleniyor…':'Fiyatları güncelle';
+  $('#upd').textContent=Q.msg||(S.pricesAt?'Son güncelleme: '+new Date(S.pricesAt).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'');
+  $('#banner').innerHTML=S.sample?'<div class="banner"><span>Şu an örnek verileri görüyorsun.</span><button class="btn" type="button" data-act="start">Temizle ve kendi portföyümü gir</button></div>':'';
+  $('#vTotal').textContent=tl(T.value);
+  const ch=$('#vChg');ch.className='chg '+cls(T.pl);ch.textContent=T.cost?`${sg(T.pl)} (${pc(T.plp)}) açık kâr/zarar`:'';
+  const F=[['Toplam maliyet',tl(T.cost),''],['Açık K/Z',sg(T.pl),cls(T.pl)],['Gerçekleşen K/Z',sg(T.real),cls(T.real)],['Net temettü/faiz',sg(T.inc),cls(T.inc)],['Toplam getiri',sg(T.tot),cls(T.tot)],['Net yatırılan',tl(C.dep-C.wd),'']];
+  $('#figs').innerHTML=F.map(f=>`<div><div class="lab">${f[0]}</div><div class="v ${f[2]}">${f[1]}</div></div>`).join('');
+  $('#strip').innerHTML=by.map(x=>`<span style="flex:0 0 ${x.v/T.value*100}%;background:${COL[x.t]}" title="${esc(x.t)}"></span>`).join('');
+  $('#legend').innerHTML=by.length?by.map(x=>`<span><i style="background:${COL[x.t]}"></i><b>${esc(x.t)} ${pc(x.v/T.value).replace('+','')}</b> <small>${tl(x.v)}</small></span>`).join(''):'<span class="note">Varlık ekleyince dağılım burada görünür.</span>';
+
+  $('#tAssets').innerHTML=rows.length?`<thead><tr><th>Varlık</th><th>Adet</th><th>Ort. maliyet</th><th>Güncel fiyat</th><th>Değer</th><th>K/Z</th><th>Toplam getiri</th><th>Pay</th><th></th></tr></thead><tbody>`+
+    rows.sort((a,b)=>b.value-a.value).map(r=>`<tr><td><span class="code">${esc(r.a.kod)}</span><span class="tag">${esc(r.a.tur)} · ${esc(r.a.src==='ELLE'?'elle':r.a.src==='ALTIN'?'gram altın':r.a.src)}</span></td><td data-l="Adet">${nf(r.qty,r.qty%1?4:0)}</td><td data-l="Ort. maliyet">${tl(r.avg,2)}</td><td data-l="Güncel fiyat (${esc(r.a.cur)})">${r.a.src==='ELLE'||Q.err[r.a.id]?`<input class="price" type="number" step="any" inputmode="decimal" data-price="${esc(r.a.id)}" value="${esc(r.a.price)}" aria-label="${esc(r.a.kod)} güncel fiyat">`:nf(+r.a.price,2)+' '+esc(r.a.cur==='TRY'?'₺':r.a.cur)}${Q.err[r.a.id]?`<span class="warn">Otomatik gelmedi: ${esc(Q.err[r.a.id])}</span>`:''}</td><td data-l="Değer">${tl(r.value)}</td><td data-l="K/Z" class="${cls(r.pl)}">${sg(r.pl)}<span class="tag">${pc(r.plp)}</span></td><td data-l="Toplam getiri" class="${cls(r.tot)}">${sg(r.tot)}</td><td data-l="Pay">${T.value?pc(r.value/T.value).replace('+',''):'–'}</td><td data-l=""><button class="x" type="button" data-del-asset="${esc(r.a.id)}">Sil</button></td></tr>`).join('')+
+    `<tr class="tot"><td>Toplam</td><td></td><td></td><td></td><td>${tl(T.value)}</td><td class="${cls(T.pl)}">${sg(T.pl)}</td><td class="${cls(rows.reduce((s,r)=>s+r.tot,0))}">${sg(rows.reduce((s,r)=>s+r.tot,0))}</td><td></td><td></td></tr></tbody>`
+    :'<tbody><tr><td class="empty">Henüz varlık yok. Sağdaki formdan ilk varlığını ekle.</td></tr></tbody>';
+
+  const opts=S.assets.map(a=>`<option value="${esc(a.kod)}">${esc(a.kod)}</option>`).join('');
+  const tk=$('#tKod'),prev=tk.value;tk.innerHTML=opts||'<option value="">Önce varlık ekle</option>';if(prev&&S.assets.some(a=>a.kod===prev))tk.value=prev;
+  const ck=$('#cKod'),cprev=ck.value;ck.innerHTML='<option value="">—</option>'+opts;ck.value=S.assets.some(a=>a.kod===cprev)?cprev:'';
+  txForm();
+
+  const tx=[...S.tx].sort((a,b)=>a.date<b.date?1:-1);
+  $('#tTx').innerHTML=tx.length?`<thead><tr><th>Tarih</th><th>Varlık</th><th>İşlem</th><th>Adet</th><th>Fiyat</th><th>Tutar</th><th></th></tr></thead><tbody>`+tx.map(t=>{const a=S.assets.find(x=>x.kod===t.kod);const r=a&&a.cur!=='TRY'?(+t.fx||0):1;const amt=((+t.qty)*(+t.price)+(t.side==='Satış'?-1:1)*(+t.fee||0))*r;
+    return`<tr><td>${esc(t.date)}</td><td data-l="Varlık"><b>${esc(t.kod)}</b></td><td data-l="İşlem" class="${t.side==='Satış'?'down':'up'}">${esc(t.side)}</td><td data-l="Adet">${nf(+t.qty,(+t.qty)%1?4:0)}</td><td data-l="Fiyat">${nf(+t.price,2)} ${esc(a?a.cur:'')}</td><td data-l="Tutar (TL)">${tl(amt,2)}</td><td data-l=""><button class="x" type="button" data-del-tx="${esc(t.id)}">Sil</button></td></tr>`}).join('')+'</tbody>'
+    :'<tbody><tr><td class="empty">İşlem yok. Alım ve satımlarını buraya gir.</td></tr></tbody>';
+
+  $('#cashFigs').innerHTML=[['Yatırılan',tl(C.dep)],['Çekilen',tl(C.wd)],['Temettü',tl(C.div)],['Faiz/kupon',tl(C.int)],['Vergi/masraf',tl(C.tax)]].map(f=>`<div><div class="lab">${f[0]}</div><div class="v">${f[1]}</div></div>`).join('');
+  const cs=[...S.cash].sort((a,b)=>a.date<b.date?1:-1);
+  $('#tCash').innerHTML=cs.length?`<thead><tr><th>Tarih</th><th>Tür</th><th>Varlık</th><th>Tutar</th><th>Not</th><th></th></tr></thead><tbody>`+cs.map(c=>`<tr><td>${esc(c.date)}</td><td data-l="Tür">${esc(c.type)}</td><td data-l="Varlık">${esc(c.kod||'—')}</td><td data-l="Tutar" class="${c.type==='Temettü'||c.type==='Faiz/Kupon'?'up':c.type==='Vergi/Masraf'?'down':''}">${tl(+c.amt,2)}</td><td data-l="Not" style="white-space:normal;text-align:left">${esc(c.note)}</td><td data-l=""><button class="x" type="button" data-del-cash="${esc(c.id)}">Sil</button></td></tr>`).join('')+'</tbody>'
+    :'<tbody><tr><td class="empty">Nakit hareketi yok.</td></tr></tbody>';
+
+  $('#exp').value=JSON.stringify({app:'portfoy-defteri',v:1,data:S});
+}
+
+function txForm(){
+  const a=S.assets.find(x=>x.kod===$('#tKod').value);const cur=a?a.cur:'TRY';
+  $('#tPriceLab').textContent='Birim fiyat ('+cur+')';
+  const w=$('#tFxWrap');w.hidden=cur==='TRY';$('#tFxLab').textContent='İşlem günkü '+cur+'/TRY kuru';
+  if(cur!=='TRY'&&!$('#tFx').value)$('#tFx').value=S.fx[cur]||'';
+  const n=+$('#tQty').value,p=+$('#tPrice').value,f=+$('#tFee').value||0,r=cur==='TRY'?1:(+$('#tFx').value||0);
+  $('#tPreview').textContent=n&&p?'Tutar: '+tl((n*p+($('#tSide').value==='Satış'?-f:f))*r,2):'';
+}
+
+$('#aTur').innerHTML=TYPES.map(t=>`<option>${t}</option>`).join('');
+$('#tDate').value=today();$('#cDate').value=today();
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.pane').forEach(p=>p.hidden=p.id!=='p-'+b.dataset.tab);
+  try{localStorage.setItem(LS+'-tab',b.dataset.tab)}catch(e){}}));
+try{const t=localStorage.getItem(LS+'-tab');const b=t&&document.querySelector(`.tabs button[data-tab="${t}"]`);if(b)b.click()}catch(e){}
+
+for(const k of['USD','EUR'])$('#fx'+k).addEventListener('change',e=>{S.fx[k]=+e.target.value||0;commit()});
+for(const id of['#tKod','#tSide','#tQty','#tPrice','#tFee','#tFx'])$(id).addEventListener('input',e=>{if(e.target.id==='tKod')$('#tFx').value='';txForm()});
+
+$('#aSrc').innerHTML=Object.entries(SRC).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+function assetForm(){const s=$('#aSrc').value;$('#aCurWrap').hidden=s!=='ELLE';$('#aPriceWrap').hidden=s!=='ELLE'}
+$('#aTur').addEventListener('change',()=>{$('#aSrc').value=SRC_OF[$('#aTur').value];assetForm()});
+$('#aSrc').addEventListener('change',assetForm);
+$('#aSrc').value=SRC_OF[$('#aTur').value];assetForm();
+$('#fAsset').addEventListener('submit',e=>{e.preventDefault();const src=$('#aSrc').value;let kod=$('#aKod').value.trim().toUpperCase();if(src==='ALTIN'&&!kod)kod='GRAM ALTIN';const price=+$('#aPrice').value;
+  if(!kod){$('#aErr').textContent='Kod yaz.';return}
+  if(src!=='ELLE'&&src!=='ALTIN'&&!/^[A-Z0-9.\-^]{1,15}$/.test(kod)){$('#aErr').textContent='Kod sadece harf ve rakam olmalı (ör. THYAO, VOO, AFT).';return}
+  if(S.assets.some(a=>a.kod===kod)){$('#aErr').textContent=kod+' zaten listede.';return}
+  if(src==='ELLE'&&!(price>0)){$('#aErr').textContent='Güncel fiyatı gir.';return}
+  const a={id:uid(),kod,tur:$('#aTur').value,src,cur:src==='ELLE'?$('#aCur').value:CUR_OF[src],price:src==='ELLE'?price:0};
+  S.assets.push(a);$('#aErr').textContent='';$('#aKod').value='';$('#aPrice').value='';commit();if(src!=='ELLE')refresh()});
+
+async function refresh(){if(Q.busy)return;const list=S.assets.filter(a=>a.src!=='ELLE');Q.busy=true;Q.msg='';render();
+  try{const keys=[...new Set(list.map(priceKey))];const r=await fetch('/api/prices?items='+encodeURIComponent(keys.join(',')));if(!r.ok)throw new Error(r.status);const j=await r.json();
+    if(j.fx){if(j.fx.USD>0)S.fx.USD=j.fx.USD;if(j.fx.EUR>0)S.fx.EUR=j.fx.EUR}
+    Q.err={};list.forEach(a=>{const p=j.prices&&j.prices[priceKey(a)];if(p&&p.price>0){a.price=p.price;if(a.src==='ABD'&&p.currency&&['USD','EUR','TRY'].includes(p.currency))a.cur=p.currency}else Q.err[a.id]=(p&&p.error)||'bulunamadı'});
+    S.pricesAt=Date.now();const n=Object.keys(Q.err).length;Q.msg=n?`${list.length-n}/${list.length} fiyat güncellendi`:'';
+  }catch(err){Q.msg='Fiyat servisine ulaşılamadı. İnternetini kontrol et ya da biraz sonra tekrar dene.'}
+  Q.busy=false;commit()}
+
+$('#fTx').addEventListener('submit',e=>{e.preventDefault();const kod=$('#tKod').value,a=S.assets.find(x=>x.kod===kod);const qty=+$('#tQty').value,price=+$('#tPrice').value,fee=+$('#tFee').value||0,fx=+$('#tFx').value||0;
+  if(!a){$('#tErr').textContent='Önce Varlıklar sekmesinden varlık ekle.';return}
+  if(!(qty>0)||!(price>0)){$('#tErr').textContent='Adet ve fiyat sıfırdan büyük olmalı.';return}
+  if(a.cur!=='TRY'&&!(fx>0)){$('#tErr').textContent='İşlem günkü kuru gir.';return}
+  if($('#tSide').value==='Satış'){const h=calc().rows.find(r=>r.a.kod===kod);if(h&&qty>h.qty+1e-9){$('#tErr').textContent='Elinde '+nf(h.qty,4)+' adet var, daha fazlasını satamazsın.';return}}
+  const t={id:uid(),date:$('#tDate').value||today(),kod,side:$('#tSide').value,qty,price,fee};if(a.cur!=='TRY')t.fx=fx;
+  S.tx.push(t);$('#tErr').textContent='';$('#tQty').value='';$('#tPrice').value='';$('#tFee').value='';commit()});
+
+$('#fCash').addEventListener('submit',e=>{e.preventDefault();const amt=+$('#cAmt').value;
+  if(!(amt>0)){$('#cErr').textContent='Tutar sıfırdan büyük olmalı.';return}
+  S.cash.push({id:uid(),date:$('#cDate').value||today(),kod:$('#cKod').value,type:$('#cType').value,amt,note:$('#cNote').value.trim()});
+  $('#cErr').textContent='';$('#cAmt').value='';$('#cNote').value='';commit()});
+
+document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.price;if(!id)return;const a=S.assets.find(x=>x.id===id);if(a){a.price=+e.target.value||0;commit()}});
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.delAsset){const a=S.assets.find(x=>x.id===d.delAsset);if(!a)return;const n=S.tx.filter(t=>t.kod===a.kod).length;
+    if(!arm('a'+a.id,b,n?`${n} işlemiyle silinsin mi?`:'Emin misin?'))return;S.assets=S.assets.filter(x=>x.id!==a.id);S.tx=S.tx.filter(t=>t.kod!==a.kod);commit()}
+  else if(d.delTx){if(!arm('t'+d.delTx,b,'Emin misin?'))return;S.tx=S.tx.filter(t=>t.id!==d.delTx);commit()}
+  else if(d.delCash){if(!arm('c'+d.delCash,b,'Emin misin?'))return;S.cash=S.cash.filter(c=>c.id!==d.delCash);commit()}
+  else if(d.act==='refresh'){refresh()}
+  else if(d.act==='download'){const blob=new Blob([$('#exp').value],{type:'application/json'});const u=URL.createObjectURL(blob);const l=document.createElement('a');l.href=u;l.download='portfoy-yedek-'+today()+'.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+  else if(d.act==='start'){const fx=S.fx;S=blank();S.fx=fx;commit()}
+  else if(d.act==='sample'){S=norm(sample());commit()}
+  else if(d.act==='wipe'){if(!arm('wipe',b,'Geri alınamaz, emin misin?'))return;const fx=S.fx;S=blank();S.fx=fx;commit()}
+  else if(d.act==='copy'){try{await navigator.clipboard.writeText($('#exp').value);$('#copyMsg').textContent='Kopyalandı.'}catch(err){$('#exp').select();$('#copyMsg').textContent='Kopyalanamadı, kutudaki metni seçip elle kopyala.'}}
+  else if(d.act==='import'){try{const o=JSON.parse($('#imp').value);const data=o&&o.data?o.data:o;if(!data||!Array.isArray(data.assets))throw 0;S=norm(data);S.sample=false;$('#imp').value='';$('#impErr').textContent='';commit()}catch(err){$('#impErr').textContent='Bu metin geçerli bir yedek değil.'}}
+});
+
+render();
+
+$('#impFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());const data=o&&o.data?o.data:o;if(!data||!Array.isArray(data.assets))throw 0;S=norm(data);S.sample=false;$('#impErr').textContent='';commit()}catch(err){$('#impErr').textContent='Bu dosya geçerli bir yedek değil.'}e.target.value=''});
+
+if(!S.pricesAt||Date.now()-S.pricesAt>15*6e4)refresh();
+}
+</script>
+</body>
+</html>
